@@ -6,60 +6,61 @@ import { getSeasonDetails, getMovieDetails, getSimilarContent } from "../service
 import { getProgress, saveProgress } from "../services/progress";
 import { searchAnimeHiAnime, getHiAnimeEpisodes, getAnimeEmbedUrl, findBestAnimeMatch } from "../services/animeApi";
 import { getMediaTimestamps } from "../services/timestampsApi";
+import CountdownTimer from "./CountdownTimer";
 
 const IMG_BASE_BACKDROP = "https://image.tmdb.org/t/p/original";
 const EPISODES_PER_BATCH = 25;
 
 // Multi-server source list (Optimized for reliability)
 const SOURCES = [
-  { 
-    id: "vidlink", 
-    name: "Alpha", 
-    getUrl: (id, isTV, s, e) => isTV ? `https://vidlink.pro/tv/${id}/${s}/${e}` : `https://vidlink.pro/movie/${id}` 
+  {
+    id: "vidlink",
+    name: "Alpha",
+    getUrl: (id, isTV, s, e) => isTV ? `https://vidlink.pro/tv/${id}/${s}/${e}` : `https://vidlink.pro/movie/${id}`
   },
-  { 
-    id: "vidsrc", 
-    name: "Beta", 
-    getUrl: (id, isTV, s, e) => isTV ? `https://vidsrc.xyz/embed/tv/${id}/${s}/${e}` : `https://vidsrc.xyz/embed/movie/${id}` 
+  {
+    id: "vidsrc",
+    name: "Beta",
+    getUrl: (id, isTV, s, e) => isTV ? `https://vidsrc.xyz/embed/tv/${id}/${s}/${e}` : `https://vidsrc.xyz/embed/movie/${id}`
   },
-  { 
-    id: "vidsrc_to", 
-    name: "Gamma", 
-    getUrl: (id, isTV, s, e) => isTV ? `https://vidsrc.to/embed/tv/${id}/${s}/${e}` : `https://vidsrc.to/embed/movie/${id}` 
+  {
+    id: "vidsrc_to",
+    name: "Gamma",
+    getUrl: (id, isTV, s, e) => isTV ? `https://vidsrc.to/embed/tv/${id}/${s}/${e}` : `https://vidsrc.to/embed/movie/${id}`
   },
-  { 
-    id: "embedsu", 
-    name: "Delta", 
-    getUrl: (id, isTV, s, e) => isTV ? `https://embed.su/embed/tv/${id}/${s}/${e}` : `https://embed.su/embed/movie/${id}` 
+  {
+    id: "embedsu",
+    name: "Delta",
+    getUrl: (id, isTV, s, e) => isTV ? `https://embed.su/embed/tv/${id}/${s}/${e}` : `https://embed.su/embed/movie/${id}`
   },
-  { 
-    id: "vimeo", 
-    name: "Vimeo Look", 
-    getUrl: (id) => `https://player.vimeo.com/video/${id}` 
+  {
+    id: "vimeo",
+    name: "Vimeo Look",
+    getUrl: (id) => `https://player.vimeo.com/video/${id}`
   }
 ];
 
 // Dedicated Anime Servers (powered by local HiAnime scraper API + multi-server fallback)
 const ANIME_SOURCES = [
-  { 
-    id: "anime_hd", 
-    name: "MegaCloud (HD)", 
-    isAnime: true 
+  {
+    id: "anime_hd",
+    name: "MegaCloud (HD)",
+    isAnime: true
   },
-  { 
-    id: "anime_flixera", 
-    name: "Flixera (Multi-Dub)", 
-    isAnime: true 
+  {
+    id: "anime_flixera",
+    name: "Flixera (Multi-Dub)",
+    isAnime: true
   },
-  { 
-    id: "vidlink", 
-    name: "Alpha (VidLink)", 
-    getUrl: (id, isTV, s, e) => isTV ? `https://vidlink.pro/tv/${id}/${s}/${e}` : `https://vidlink.pro/movie/${id}` 
+  {
+    id: "vidlink",
+    name: "Alpha (VidLink)",
+    getUrl: (id, isTV, s, e) => isTV ? `https://vidlink.pro/tv/${id}/${s}/${e}` : `https://vidlink.pro/movie/${id}`
   },
-  { 
-    id: "vidsrc", 
-    name: "Beta (VidSrc)", 
-    getUrl: (id, isTV, s, e) => isTV ? `https://vidsrc.xyz/embed/tv/${id}/${s}/${e}` : `https://vidsrc.xyz/embed/movie/${id}` 
+  {
+    id: "vidsrc",
+    name: "Beta (VidSrc)",
+    getUrl: (id, isTV, s, e) => isTV ? `https://vidsrc.xyz/embed/tv/${id}/${s}/${e}` : `https://vidsrc.xyz/embed/movie/${id}`
   }
 ];
 
@@ -67,7 +68,7 @@ import { useMovieContext } from "../contexts/MovieContext";
 
 function MovieModal({ movie, onClose, initialPlaying = false }) {
   const { isFavorite, addToFavorites, removeFromFavorites, setIsModalOpen } = useMovieContext();
-  
+
   // State Declarations
   const [currentMovie, setCurrentMovie] = useState(movie);
   const [isPlaying, setIsPlaying] = useState(initialPlaying);
@@ -100,12 +101,12 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
   const [isAdShieldActive, setIsAdShieldActive] = useState(true);
   const [mediaTimestamps, setMediaTimestamps] = useState(null);
   const [showCreditsPrompt, setShowCreditsPrompt] = useState(false);
-  
+
   const handleAudioChange = (newAudio) => {
     setAnimeAudio(newAudio);
     setIsVideoLoading(true);
   };
-  
+
   const modalOverlayRef = useRef(null);
   const iframeRef = useRef(null);
   const playerServerDropdownRef = useRef(null);
@@ -300,13 +301,70 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
     };
   }, [isAnime, currentMovie, selectedSeason]);
 
-  
+
   // Robust Data Sanitization - Solve "Unknown"
   const title = currentMovie.title || currentMovie.name || currentMovie.original_title || "Untitled Cinematic";
   const backdropPath = currentMovie.backdrop_path || currentMovie.poster_path;
-  const date = currentMovie.release_date || currentMovie.first_air_date || "";
+  const date = fullDetails?.release_date || currentMovie.release_date || fullDetails?.first_air_date || currentMovie.first_air_date || "";
   const year = date ? date.split("-")[0] : "New Stream";
   const votePercent = currentMovie.vote_average ? Math.round(currentMovie.vote_average * 10) : 85; // fallback to high match for premium feel
+
+  // Check if movie/show is not yet released & extract exact premiere date
+  const releaseInfo = useMemo(() => {
+    const rawDate = fullDetails?.release_date || currentMovie.release_date || fullDetails?.first_air_date || currentMovie.first_air_date || "";
+    let isUnreleased = false;
+    let formattedDate = null;
+    let releaseYear = null;
+
+    if (rawDate) {
+      const parts = String(rawDate).trim().split("-");
+      if (parts.length === 3) {
+        const y = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10) - 1;
+        const d = parseInt(parts[2], 10);
+        if (!isNaN(y) && !isNaN(m) && !isNaN(d)) {
+          const checkDate = new Date(y, m, d, 0, 0, 0);
+          const now = new Date();
+          now.setHours(0, 0, 0, 0);
+          if (checkDate.getTime() > now.getTime()) {
+            isUnreleased = true;
+          }
+          formattedDate = checkDate.toLocaleDateString("en-US", {
+            month: "long",
+            day: "numeric",
+            year: "numeric"
+          });
+          releaseYear = y;
+        }
+      } else {
+        const parsedDate = new Date(rawDate);
+        if (!isNaN(parsedDate.getTime())) {
+          if (parsedDate.getTime() > Date.now()) {
+            isUnreleased = true;
+          }
+          formattedDate = parsedDate.toLocaleDateString("en-US", {
+            month: "long",
+            day: "numeric",
+            year: "numeric"
+          });
+          releaseYear = parsedDate.getFullYear();
+        }
+      }
+    }
+
+    const status = fullDetails?.status || currentMovie.status;
+    if (status && ["Planned", "In Production", "Post Production", "Upcoming"].includes(status)) {
+      isUnreleased = true;
+    }
+
+    return {
+      isUnreleased,
+      formattedDate,
+      releaseYear,
+      rawDate,
+      status: status || (isUnreleased ? "Upcoming" : "Released"),
+    };
+  }, [fullDetails?.release_date, fullDetails?.first_air_date, fullDetails?.status, currentMovie.release_date, currentMovie.first_air_date, currentMovie.status]);
 
   // Progress Saving Logic
   useEffect(() => {
@@ -331,7 +389,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
   }, [isPlaying, currentMovie, selectedSeason, selectedEpisode, episodes, title, mediaType, isTV]);
 
   // Extract dynamic maturity rating
-    const movieLogo = useMemo(() => {
+  const movieLogo = useMemo(() => {
     if (!fullDetails?.images?.logos || fullDetails.images.logos.length === 0) return null;
     const enLogo = fullDetails.images.logos.find(l => l.iso_639_1 === "en");
     const chosen = enLogo || fullDetails.images.logos[0];
@@ -360,7 +418,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
 
   const handlePlayStart = () => {
     setIsPlaying(true);
-    
+
     // Initial save
     saveProgress(currentMovie.id, {
       id: currentMovie.id,
@@ -407,8 +465,8 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
 
           // Extract YouTube Trailer Key
           const videos = data.videos?.results || [];
-          const trailer = videos.find(v => v.type === "Trailer" && v.site === "YouTube") || 
-                          videos.find(v => v.site === "YouTube");
+          const trailer = videos.find(v => v.type === "Trailer" && v.site === "YouTube") ||
+            videos.find(v => v.site === "YouTube");
           if (trailer?.key) {
             setTrailerKey(trailer.key);
           } else if (!currentMovie.youtube_key) {
@@ -430,9 +488,9 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
             })
             .finally(() => {
               if (!cancelled) {
-              setLoadingSimilar(false);
-              setDetailsLoading(false);
-            }
+                setLoadingSimilar(false);
+                setDetailsLoading(false);
+              }
             });
         });
 
@@ -559,42 +617,122 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
     return () => {
       if (document.fullscreenElement || document.webkitFullscreenElement) {
         if (document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
+          document.exitFullscreen().catch(() => { });
         } else if (document.webkitExitFullscreen) {
-          document.webkitExitFullscreen().catch(() => {});
+          document.webkitExitFullscreen().catch(() => { });
         }
       }
     };
   }, []);
 
   const handleClose = () => {
+    try {
+      sessionStorage.removeItem("mmax_active_modal");
+      const url = new URL(window.location.href);
+      url.searchParams.delete("movie");
+      url.searchParams.delete("type");
+      window.history.replaceState({}, "", url.toString());
+    } catch {
+      // ignore
+    }
     if (document.fullscreenElement || document.webkitFullscreenElement) {
       if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
+        document.exitFullscreen().catch(() => { });
       } else if (document.webkitExitFullscreen) {
-        document.webkitExitFullscreen().catch(() => {});
+        document.webkitExitFullscreen().catch(() => { });
       }
     }
     onClose();
   };
 
-  // Close with Escape key when not in browser fullscreen
+  // Sync open modal to URL & sessionStorage so refreshing preserves state
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-          handleClose();
-        }
+    if (currentMovie?.id) {
+      try {
+        sessionStorage.setItem(
+          "mmax_active_modal",
+          JSON.stringify({
+            id: currentMovie.id,
+            media_type: isTV ? "tv" : isAnime ? "anime" : "movie",
+            movie: currentMovie,
+          })
+        );
+        const url = new URL(window.location.href);
+        url.searchParams.set("movie", String(currentMovie.id));
+        url.searchParams.set("type", isTV ? "tv" : isAnime ? "anime" : "movie");
+        window.history.replaceState({}, "", url.toString());
+      } catch {
+        // ignore
+      }
+    }
+    return () => {
+      try {
+        sessionStorage.removeItem("mmax_active_modal");
+        const url = new URL(window.location.href);
+        url.searchParams.delete("movie");
+        url.searchParams.delete("type");
+        window.history.replaceState({}, "", url.toString());
+      } catch {
+        // ignore
       }
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [currentMovie?.id, isTV, isAnime]);
+
+  // IMDb Reviews & Distribution calculations
+  const imdbScore = useMemo(() => {
+    const raw = currentMovie.vote_average || fullDetails?.vote_average;
+    return raw ? Number(raw).toFixed(1) : "7.2";
+  }, [currentMovie.vote_average, fullDetails?.vote_average]);
+
+  const imdbVoteCountFormatted = useMemo(() => {
+    const count = currentMovie.vote_count || fullDetails?.vote_count;
+    if (!count) return "1.2K";
+    if (count >= 1000000) return (count / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
+    if (count >= 1000) return (count / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+    return String(count);
+  }, [currentMovie.vote_count, fullDetails?.vote_count]);
+
+  const imdbReviewCount = useMemo(() => {
+    if (fullDetails?.reviews?.total_results) return fullDetails.reviews.total_results;
+    if (fullDetails?.reviews?.results?.length) return fullDetails.reviews.results.length;
+    const vCount = currentMovie.vote_count || fullDetails?.vote_count || 1200;
+    return Math.max(12, Math.round(vCount * 0.012));
+  }, [fullDetails?.reviews, currentMovie.vote_count, fullDetails?.vote_count]);
+
+  const imdbHistogramPcts = useMemo(() => {
+    const rating = parseFloat(imdbScore) || 7.0;
+    const sigma = 1.35;
+    const weights = [];
+    for (let score = 1; score <= 10; score++) {
+      let w = Math.exp(-Math.pow(score - rating, 2) / (2 * Math.pow(sigma, 2)));
+      if (score === 10) w += 0.16 * (rating / 10);
+      if (score === 1) w += 0.10 * (1 - rating / 10);
+      weights.push(w);
+    }
+    const maxWeight = Math.max(...weights, 1);
+    return weights.map((w) => Math.max(8, Math.round((w / maxWeight) * 100)));
+  }, [imdbScore]);
 
   // Smooth transition from trailer to full movie with zero flash of YouTube
   const handleSkipTrailer = () => {
+    if (releaseInfo.isUnreleased) {
+      setIsPlaying(false);
+      setPlayTrailerFirst(false);
+      setIsVideoLoading(false);
+      return;
+    }
     setIsVideoLoading(true);
     setPlayTrailerFirst(false);
+  };
+
+  const handleTrailerEnded = () => {
+    if (releaseInfo.isUnreleased) {
+      setIsPlaying(false);
+      setPlayTrailerFirst(false);
+      setIsVideoLoading(false);
+    } else {
+      handleSkipTrailer();
+    }
   };
 
   // Close player server dropdown on click outside
@@ -667,7 +805,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                     autoPlay
                     playsInline
                     className="movie-player-trailer-video is-ready"
-                    onEnded={handleSkipTrailer}
+                    onEnded={handleTrailerEnded}
                     onLoadedData={() => setIsVideoLoading(false)}
                     onPlaying={() => setIsVideoLoading(false)}
                     onWaiting={() => setIsVideoLoading(true)}
@@ -713,15 +851,15 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                   >
                     <div className="click-shield-badge">
                       <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-                        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/>
+                        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
                       </svg>
                       <span>🛡️ Ad Shield Active • Click to Play</span>
                     </div>
                   </div>
                 )}
 
-                {playTrailerFirst && (
-                  <button 
+                {playTrailerFirst && !releaseInfo.isUnreleased && (
+                  <button
                     className="skip-trailer-overlay-btn"
                     onClick={handleSkipTrailer}
                     title={`Watch Full ${isAnime ? "Anime" : isTV ? "Show" : "Movie"}`}
@@ -738,9 +876,9 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                   <div className="credits-prompt-card" role="alert">
                     <div className="credits-prompt-header">
                       <span className="credits-prompt-kicker">🎬 END CREDITS • {mediaTimestamps.source}</span>
-                      <button 
-                        type="button" 
-                        className="credits-prompt-dismiss" 
+                      <button
+                        type="button"
+                        className="credits-prompt-dismiss"
                         onClick={() => setShowCreditsPrompt(false)}
                         aria-label="Dismiss credits prompt"
                       >
@@ -802,7 +940,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                 </div>
               </div>
               <div className="player-now-watching-actions">
-                <button 
+                <button
                   className="modal-btn secondary pause-details-toggle"
                   onClick={() => {
                     setIsPlaying(false);
@@ -810,7 +948,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                   }}
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
                   </svg>
                   <span>Pause / Info</span>
                 </button>
@@ -837,7 +975,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                 )}
 
                 <div className="player-server-dropdown-wrapper" ref={playerServerDropdownRef}>
-                  <button 
+                  <button
                     className={`modal-btn secondary server-help-toggle-btn ${isPlayerServerOpen ? "active" : ""}`}
                     onClick={() => setIsPlayerServerOpen((prev) => !prev)}
                     title="Select streaming server"
@@ -877,7 +1015,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                     </div>
                   )}
                 </div>
-                <button 
+                <button
                   type="button"
                   className={`modal-btn secondary shield-toggle-btn ${isAdShieldActive ? "shield-active" : ""}`}
                   onClick={() => setIsAdShieldActive((prev) => !prev)}
@@ -885,12 +1023,12 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                   aria-pressed={isAdShieldActive}
                 >
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-                    <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/>
+                    <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
                   </svg>
                   <span>{isAdShieldActive ? "Shield Active" : "Shield"}</span>
                 </button>
                 {mediaTimestamps?.credits && (
-                  <button 
+                  <button
                     type="button"
                     className={`modal-btn secondary credits-quick-btn ${showCreditsPrompt ? "active" : ""}`}
                     onClick={() => {
@@ -905,7 +1043,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                     <span>{hasNextEpisode ? `⏭️ Next Ep (${mediaTimestamps.credits.formattedStart})` : `🎬 Credits (${mediaTimestamps.credits.formattedStart})`}</span>
                   </button>
                 )}
-                <button 
+                <button
                   className={`modal-btn secondary fav-btn ${isFavorite(currentMovie.id) ? "active" : ""}`}
                   onClick={() => isFavorite(currentMovie.id) ? removeFromFavorites(currentMovie.id) : addToFavorites(currentMovie)}
                 >
@@ -945,10 +1083,10 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                   <div className="modal-title-placeholder" aria-hidden="true" />
                 ) : (movieLogo && !logoError) ? (
                   <div className="modal-title-logo-wrap">
-                    <img 
-                      src={movieLogo} 
-                      alt={title} 
-                      className={`modal-title-logo ${logoLoaded ? "loaded" : "loading"}`} 
+                    <img
+                      src={movieLogo}
+                      alt={title}
+                      className={`modal-title-logo ${logoLoaded ? "loaded" : "loading"}`}
                       onLoad={() => setLogoLoaded(true)}
                       onError={() => setLogoError(true)}
                     />
@@ -960,12 +1098,21 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
 
               <div className="modal-meta">
                 <span className="modal-rating-pill">{votePercent}% Match</span>
-                <span className="modal-year">{year}</span>
+                {releaseInfo.isUnreleased ? (
+                  <span className="modal-premiere-badge">
+                    <span className="premiere-tag">PREMIERE</span>
+                    <span className="premiere-date-text">{releaseInfo.formattedDate || "Coming Soon"}</span>
+                  </span>
+                ) : (
+                  <>
+                    <span className="modal-year">{year}</span>
+                    <span className="modal-quality">4K Ultra HD</span>
+                  </>
+                )}
                 <span className="modal-maturity-dynamic">{getRating()}</span>
-                <span className="modal-quality">4K Ultra HD</span>
                 {(fullDetails?.runtime || fullDetails?.number_of_seasons) && (
                   <span className="modal-duration">
-                    {isTV 
+                    {isTV
                       ? `${fullDetails.number_of_seasons} Season${fullDetails.number_of_seasons > 1 ? 's' : ''}`
                       : `${Math.floor(fullDetails.runtime / 60)}h ${fullDetails.runtime % 60}m`
                     }
@@ -983,16 +1130,38 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                 )}
               </div>
 
+              {/* Split-Flap Countdown Timer for Unreleased Movies */}
+              {releaseInfo.isUnreleased && (
+                <CountdownTimer targetDate={releaseInfo.rawDate} title="COUNTDOWN TIMER" />
+              )}
+
               {/* Row 1: Action Buttons on one line */}
               <div className="modal-actions">
-                <button className="modal-btn play liquid-btn-primary" onClick={handlePlayStart}>
-                  <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M6 4l15 8-15 8V4z" /></svg>
-                  <span>WATCH NOW</span>
-                </button>
-                
-                {isAnime && (
+                {releaseInfo.isUnreleased ? (
+                  trailerKey && (
+                    <button
+                      className="modal-btn play liquid-btn-primary unreleased-trailer-action"
+                      onClick={() => {
+                        setPlayTrailerFirst(true);
+                        setIsPlaying(true);
+                      }}
+                    >
+                      <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                        <path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 14H3V8h18v12zM9 10v8l7-4z" />
+                      </svg>
+                      <span>WATCH TRAILER</span>
+                    </button>
+                  )
+                ) : (
+                  <button className="modal-btn play liquid-btn-primary" onClick={handlePlayStart}>
+                    <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M6 4l15 8-15 8V4z" /></svg>
+                    <span>WATCH NOW</span>
+                  </button>
+                )}
+
+                {isAnime && !releaseInfo.isUnreleased && (
                   <div className="anime-preference-toggle glass-btn" role="group" aria-label="Audio language preference">
-                    <button 
+                    <button
                       type="button"
                       className={`pref-btn ${animeAudio === 'dub' ? 'active' : ''}`}
                       onClick={() => handleAudioChange('dub')}
@@ -1000,7 +1169,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                     >
                       DUB
                     </button>
-                    <button 
+                    <button
                       type="button"
                       className={`pref-btn ${animeAudio === 'sub' ? 'active' : ''}`}
                       onClick={() => handleAudioChange('sub')}
@@ -1012,8 +1181,8 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                 )}
 
                 <div className="modal-secondary-actions">
-                  {trailerKey && (
-                    <button 
+                  {trailerKey && !releaseInfo.isUnreleased && (
+                    <button
                       className="modal-btn secondary trailer-btn"
                       onClick={() => {
                         setPlayTrailerFirst(true);
@@ -1021,13 +1190,13 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                       }}
                     >
                       <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-                        <path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 14H3V8h18v12zM9 10v8l7-4z"/>
+                        <path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 14H3V8h18v12zM9 10v8l7-4z" />
                       </svg>
                       <span>TRAILER</span>
                     </button>
                   )}
 
-                  <button 
+                  <button
                     className={`modal-btn secondary fav-btn ${isFavorite(currentMovie.id) ? "active" : ""}`}
                     onClick={() => isFavorite(currentMovie.id) ? removeFromFavorites(currentMovie.id) : addToFavorites(currentMovie)}
                   >
@@ -1038,11 +1207,12 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
 
               {/* Row 2: Server Picker & Social Links */}
               <div className="modal-sub-actions">
-                <div className="modal-server-picker">
-                  <button
-                    type="button"
-                    className="modal-server-trigger"
-                    onClick={() => setIsServerOpen(!isServerOpen)}
+                {!releaseInfo.isUnreleased && (
+                  <div className="modal-server-picker">
+                    <button
+                      type="button"
+                      className="modal-server-trigger"
+                      onClick={() => setIsServerOpen(!isServerOpen)}
                     aria-expanded={isServerOpen}
                     aria-haspopup="listbox"
                   >
@@ -1070,6 +1240,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                     </div>
                   )}
                 </div>
+              )}
 
                 <div className="social-links-premium">
                   {fullDetails?.external_ids?.instagram_id && (
@@ -1089,8 +1260,8 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                     </a>
                   )}
                   {fullDetails?.external_ids?.imdb_id && (
-                    <a href={`https://www.imdb.com/title/${fullDetails.external_ids.imdb_id}`} target="_blank" rel="noreferrer" className="social-btn-liquid" title="IMDb">
-                      <span style={{ fontWeight: 900, fontSize: '0.8rem' }}>IMDb</span>
+                    <a href={`https://www.imdb.com/title/${fullDetails.external_ids.imdb_id}`} target="_blank" rel="noreferrer" className="social-btn-liquid imdb-btn" title="IMDb">
+                      <span className="imdb-badge-text">IMDb</span>
                     </a>
                   )}
                 </div>
@@ -1301,7 +1472,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                     const durationText = ep.runtime ? `${ep.runtime}:00` : "24:00";
                     const animeEpMatch = isAnime ? hiAnimeEpisodes.find((h) => h.episodeNumber === ep.episode_number) : null;
                     const epTitle = (ep.name && ep.name !== `Episode ${ep.episode_number}`) ? ep.name : (animeEpMatch?.title || ep.name || `Episode ${ep.episode_number}`);
-                    const kickerText = currentMovie.name || currentMovie.title 
+                    const kickerText = currentMovie.name || currentMovie.title
                       ? `${(currentMovie.name || currentMovie.title).toUpperCase()} • EP ${ep.episode_number}`
                       : `EPISODE ${ep.episode_number}`;
 
@@ -1408,25 +1579,25 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                           </div>
                           <span className="episode-runtime">{ep.runtime ? `${ep.runtime}m` : "24m"}</span>
                         </div>
-                      <div className="episode-expandable-content">
-                        <div className="episode-body">
-                          <div className="episode-thumbnail-wrap">
-                            <img src={ep.still_path ? `https://image.tmdb.org/t/p/w300${ep.still_path}` : `${IMG_BASE_BACKDROP}${currentMovie.backdrop_path}`} alt={ep.name} className="episode-thumbnail" />
-                            <div className="episode-play-overlay"><svg viewBox="0 0 24 24" fill="currentColor" width="40" height="40"><path d="M8 5v14l11-7z" /></svg></div>
-                          </div>
-                          <div className="episode-details">
-                            <p className="episode-desc">{ep.overview || "No description available."}</p>
-                            <button className="episode-play-inline-btn liquid-btn" onClick={(e) => { e.stopPropagation(); handleEpisodeSelect(ep.episode_number); }}>
-                              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
-                              PLAY NOW
-                            </button>
+                        <div className="episode-expandable-content">
+                          <div className="episode-body">
+                            <div className="episode-thumbnail-wrap">
+                              <img src={ep.still_path ? `https://image.tmdb.org/t/p/w300${ep.still_path}` : `${IMG_BASE_BACKDROP}${currentMovie.backdrop_path}`} alt={ep.name} className="episode-thumbnail" />
+                              <div className="episode-play-overlay"><svg viewBox="0 0 24 24" fill="currentColor" width="40" height="40"><path d="M8 5v14l11-7z" /></svg></div>
+                            </div>
+                            <div className="episode-details">
+                              <p className="episode-desc">{ep.overview || "No description available."}</p>
+                              <button className="episode-play-inline-btn liquid-btn" onClick={(e) => { e.stopPropagation(); handleEpisodeSelect(ep.episode_number); }}>
+                                <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
+                                PLAY NOW
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
               )}
 
               {/* Batch Pagination Footer */}
@@ -1456,7 +1627,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
             </div>
           )}
 
-                    <div className="modal-tech-specs liquid-glass">
+          <div className="modal-tech-specs liquid-glass">
             <div className="tech-item">
               <span className="tech-label">Status</span>
               <span className="tech-value">{fullDetails?.status || "Released"}</span>
@@ -1479,12 +1650,12 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                 {fullDetails?.runtime
                   ? String(fullDetails.runtime) + "m"
                   : fullDetails?.episode_run_time?.[0]
-                  ? String(fullDetails.episode_run_time[0]) + "m"
-                  : isTV && episodes[0]?.runtime
-                  ? String(episodes[0].runtime) + "m"
-                  : isTV && fullDetails?.number_of_seasons
-                  ? String(fullDetails.number_of_seasons) + (fullDetails.number_of_seasons > 1 ? " Seasons" : " Season")
-                  : "N/A"}
+                    ? String(fullDetails.episode_run_time[0]) + "m"
+                    : isTV && episodes[0]?.runtime
+                      ? String(episodes[0].runtime) + "m"
+                      : isTV && fullDetails?.number_of_seasons
+                        ? String(fullDetails.number_of_seasons) + (fullDetails.number_of_seasons > 1 ? " Seasons" : " Season")
+                        : "N/A"}
               </span>
             </div>
           </div>
@@ -1509,21 +1680,103 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
             </div>
           </div>
 
-          <div className="reviews-section">
-            <h2 className="section-title-premium">User Reviews</h2>
-            <div className="reviews-list">
-              {fullDetails?.reviews?.results?.slice(0, 3).map((review) => (
-                <div key={review.id} className="review-card-liquid">
-                  <div className="review-header">
-                    <span className="review-author">{review.author}</span>
-                    <span className="review-date">{new Date(review.created_at).toLocaleDateString()}</span>
-                  </div>
-                  <p className="review-content">
-                    {review.content.length > 300 ? review.content.substring(0, 300) + "..." : review.content}
-                  </p>
-                </div>
-              )) || <p className="no-reviews">No reviews yet.</p>}
+          {/* IMDb-Style User Reviews Component */}
+          <div className="imdb-reviews-wrapper">
+            {/* Top Bar: Vertical Yellow Bar + "User reviews" + Count + ">" + "+ Review" */}
+            <div className="imdb-reviews-header">
+              <div className="imdb-header-title-group">
+                <span className="imdb-yellow-bar" aria-hidden="true" />
+                <h2 className="imdb-title-text">User reviews</h2>
+                <span className="imdb-review-count">{imdbReviewCount}</span>
+                <span className="imdb-chevron-right" aria-hidden="true">›</span>
+              </div>
+              <a
+                href={
+                  fullDetails?.external_ids?.imdb_id
+                    ? `https://www.imdb.com/title/${fullDetails.external_ids.imdb_id}/reviews`
+                    : `https://www.imdb.com/find?q=${encodeURIComponent(title)}`
+                }
+                target="_blank"
+                rel="noreferrer"
+                className="imdb-add-review-btn"
+                title="Add a review on IMDb"
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span>Review</span>
+              </a>
             </div>
+
+            {/* Rating Score & 10-Bar Distribution Histogram */}
+            <div className="imdb-distribution-stage">
+              {/* Left Score Block: Big Star + Rating + Vote Count */}
+              <div className="imdb-score-block">
+                <div className="imdb-star-score-row">
+                  <svg className="imdb-score-star-icon" viewBox="0 0 24 24" fill="#f5c518">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                  </svg>
+                  <span className="imdb-score-number">{imdbScore}</span>
+                </div>
+                <div className="imdb-vote-count-text">{imdbVoteCountFormatted}</div>
+              </div>
+
+              {/* Right Histogram Block: 10 Blue Distribution Bars */}
+              <div className="imdb-histogram-chart" role="img" aria-label="IMDb user rating distribution from 1 to 10">
+                {imdbHistogramPcts.map((pct, idx) => {
+                  const ratingNumber = idx + 1;
+                  return (
+                    <div key={ratingNumber} className="imdb-bar-column">
+                      <div className="imdb-bar-track">
+                        <div
+                          className="imdb-bar-fill"
+                          style={{ height: `${pct}%` }}
+                          title={`Score ${ratingNumber}: ~${pct}%`}
+                        />
+                      </div>
+                      <span className="imdb-bar-label">{ratingNumber}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Written User Reviews (Cards) */}
+            {fullDetails?.reviews?.results && fullDetails.reviews.results.length > 0 && (
+              <div className="imdb-written-reviews-list">
+                {fullDetails.reviews.results.slice(0, 3).map((review) => (
+                  <div key={review.id} className="imdb-review-card">
+                    <div className="imdb-review-card-header">
+                      <div className="imdb-reviewer-avatar">
+                        {(review.author || "U").charAt(0).toUpperCase()}
+                      </div>
+                      <div className="imdb-reviewer-meta">
+                        <span className="imdb-review-author">{review.author}</span>
+                        <span className="imdb-review-date">
+                          {new Date(review.created_at).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric"
+                          })}
+                        </span>
+                      </div>
+                      {review.author_details?.rating && (
+                        <div className="imdb-review-user-rating">
+                          <svg viewBox="0 0 24 24" fill="#f5c518" width="13" height="13">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                          </svg>
+                          <span>{review.author_details.rating}/10</span>
+                        </div>
+                      )}
+                    </div>
+                    <p className="imdb-review-body">
+                      {review.content.length > 320 ? review.content.substring(0, 320) + "..." : review.content}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="related-section">
@@ -1536,8 +1789,8 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                   const posterUrl = item.poster_path
                     ? `https://image.tmdb.org/t/p/w342${item.poster_path}`
                     : item.backdrop_path
-                    ? `https://image.tmdb.org/t/p/w300${item.backdrop_path}`
-                    : null;
+                      ? `https://image.tmdb.org/t/p/w300${item.backdrop_path}`
+                      : null;
                   const itemTitle = item.title || item.name || "Untitled";
                   const itemYear = (item.release_date || item.first_air_date)?.split("-")[0] || "";
                   const itemRating = Math.round((item.vote_average || 0) * 10);

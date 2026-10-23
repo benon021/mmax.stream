@@ -31,11 +31,13 @@
   display: none !important;
 }
 
-/* Hover effects for grid cards */
+/* Hover effects for grid cards - no disruptive scaling */
 .variant-grid.movie-card-wrapper:hover .movie-poster {
-  transform: scale(1.03); /* Slight scale */
-  box-shadow: 0 8px 16px rgba(0,0,0,0.6);
-  z-index: 2;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.7);
+}
+
+.variant-grid.movie-card-wrapper:hover .movie-poster img {
+  opacity: 0.92;
 }
 
 .variant-grid.movie-card-wrapper.is-hovered .movie-card {

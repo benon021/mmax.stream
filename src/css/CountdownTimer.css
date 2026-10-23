@@ -1,0 +1,170 @@
+/* ================================================================
+   SPLIT-FLAP COUNTDOWN TIMER — Retro Mechanical Flip Board
+   ================================================================ */
+
+.countdown-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 1.5rem 0 1.25rem 0;
+  user-select: none;
+}
+
+.countdown-header-title {
+  font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 3.5px;
+  color: #f0f0f3;
+  text-transform: uppercase;
+  margin-bottom: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.countdown-board {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.countdown-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.countdown-card-pair {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: #141518;
+  padding: 5px 6px;
+  border-radius: 7px;
+  border: 1px solid #2d2e35;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.countdown-card {
+  position: relative;
+  width: 38px;
+  height: 56px;
+  background: linear-gradient(180deg, #2b2c32 0%, #1c1d22 49%, #131417 51%, #202126 100%);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 6px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.countdown-digit {
+  font-family: 'Outfit', 'Inter', monospace;
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1;
+  letter-spacing: -0.5px;
+  z-index: 2;
+}
+
+/* Horizontal seam where the split-flap folds */
+.countdown-split-line {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #090a0c;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Left and right mechanical hinge notches */
+.countdown-hinge {
+  position: absolute;
+  top: calc(50% - 3px);
+  width: 3px;
+  height: 6px;
+  background: #090a0c;
+  z-index: 4;
+  border-radius: 1px;
+}
+
+.countdown-hinge.left {
+  left: 0;
+  border-radius: 0 2px 2px 0;
+}
+
+.countdown-hinge.right {
+  right: 0;
+  border-radius: 2px 0 0 2px;
+}
+
+.countdown-separator {
+  font-family: 'Outfit', 'Inter', monospace;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #585a66;
+  margin-bottom: 22px;
+  user-select: none;
+}
+
+.countdown-label {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  color: #8b8e9b;
+  text-transform: uppercase;
+  margin-top: 7px;
+  text-align: center;
+}
+
+/* Mobile responsive scaling */
+@media (max-width: 600px) {
+  .countdown-header-title {
+    font-size: 0.85rem;
+    letter-spacing: 2.5px;
+  }
+
+  .countdown-board {
+    gap: 0.35rem;
+  }
+
+  .countdown-card-pair {
+    padding: 3px 4px;
+    gap: 2px;
+  }
+
+  .countdown-card {
+    width: 28px;
+    height: 42px;
+  }
+
+  .countdown-digit {
+    font-size: 1.55rem;
+  }
+
+  .countdown-separator {
+    font-size: 1.3rem;
+    margin-bottom: 18px;
+  }
+
+  .countdown-label {
+    font-size: 0.6rem;
+    letter-spacing: 1px;
+  }
+}
+
+.countdown-tbd-note {
+  font-size: 0.8rem;
+  color: #8b8e9b;
+  margin-top: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}

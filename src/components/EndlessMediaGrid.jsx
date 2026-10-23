@@ -100,58 +100,8 @@ export default function EndlessMediaGrid({ fetchFn, mediaType = "movie" }) {
     return () => observer.disconnect();
   }, [hasMore, loading, loadingMore]);
 
-  // Mouse drag-to-scroll handlers (for desktop drag experience)
-  const handleMouseDown = useCallback((e) => {
-    if (e.button !== 0) return;
-    if (e.target.closest("button, a, input, select, textarea")) return;
-
-    isMouseDown.current = true;
-    hasDragged.current = false;
-    startY.current = e.clientY;
-    scrollStart.current = window.scrollY;
-  }, []);
-
-  const handleMouseMove = useCallback((e) => {
-    if (!isMouseDown.current) return;
-    const diff = e.clientY - startY.current;
-    if (Math.abs(diff) > 6) {
-      hasDragged.current = true;
-      window.scrollTo(0, scrollStart.current - diff);
-    }
-  }, []);
-
-  const handleMouseUp = useCallback(() => {
-    isMouseDown.current = false;
-    // Keep hasDragged true momentarily so click capture can suppress card opening
-    setTimeout(() => {
-      hasDragged.current = false;
-    }, 60);
-  }, []);
-
-  const handleClickCapture = useCallback((e) => {
-    if (hasDragged.current) {
-      e.stopPropagation();
-      e.preventDefault();
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleGlobalMouseUp = () => {
-      isMouseDown.current = false;
-    };
-    window.addEventListener("mouseup", handleGlobalMouseUp);
-    return () => window.removeEventListener("mouseup", handleGlobalMouseUp);
-  }, []);
-
   return (
-    <div
-      ref={gridContainerRef}
-      className="endless-media-section"
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onClickCapture={handleClickCapture}
-    >
+    <div ref={gridContainerRef} className="endless-media-section">
       <div className="movies-grid">
         {items.map((item) => (
           <MovieCard key={item.id} movie={item} variant="grid" />

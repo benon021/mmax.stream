@@ -1,5 +1,5 @@
 import brandLogo from "../assets/mmax-stream-logo.svg";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import "../css/HeroSection.css";
 import MovieModal from "./MovieModal";
 import { getLatestMovies, getMovieDetails } from "../services/api";
@@ -123,6 +123,51 @@ function HeroSection() {
 
   const previousMovie = previousIndex === null ? null : movies[previousIndex];
 
+  // Robust check if current hero movie is unreleased
+  const releaseInfo = useMemo(() => {
+    if (!currentMovie) return { isUnreleased: false, formattedDate: null, releaseYear: null, rawDate: "" };
+    const rawDate = currentMovie.release_date || currentMovie.first_air_date || "";
+    let isUnreleased = false;
+    let formattedDate = null;
+    let releaseYear = null;
+
+    if (rawDate) {
+      const parts = String(rawDate).trim().split("-");
+      if (parts.length === 3) {
+        const y = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10) - 1;
+        const d = parseInt(parts[2], 10);
+        if (!isNaN(y) && !isNaN(m) && !isNaN(d)) {
+          const checkDate = new Date(y, m, d, 0, 0, 0);
+          const now = new Date();
+          now.setHours(0, 0, 0, 0);
+          if (checkDate.getTime() > now.getTime()) {
+            isUnreleased = true;
+          }
+          formattedDate = checkDate.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric"
+          });
+          releaseYear = y;
+        }
+      } else {
+        const parsedDate = new Date(rawDate);
+        if (!isNaN(parsedDate.getTime()) && parsedDate.getTime() > Date.now()) {
+          isUnreleased = true;
+          formattedDate = parsedDate.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric"
+          });
+          releaseYear = parsedDate.getFullYear();
+        }
+      }
+    }
+
+    return { isUnreleased, formattedDate, releaseYear, rawDate };
+  }, [currentMovie?.release_date, currentMovie?.first_air_date]);
+
   if (isLoading || !currentMovie) {
     return (
       <div className="hero-skeleton">
@@ -143,7 +188,8 @@ function HeroSection() {
   const yearLabel = (currentMovie.release_date || currentMovie.first_air_date || "").split("-")[0] || "2024";
   const maturityLabel = currentMovie.adult ? "18+" : (currentMovie.vote_average >= 7.5 ? "TV-14" : "PG-13");
   const logoUrl = logos[currentMovie.id];
-return (
+
+  return (
     <section className="hero home-hero" aria-label="Latest movies">
       <div className="hero-background">
         <div className={`hero-image-container ${isTransitioning ? "is-transitioning" : ""}`}>
@@ -164,9 +210,13 @@ return (
       <div className="hero-netflix-scrim-top" />
 
       <div className="hero-content">
-        {/* Netflix Red Brand Kicker (matching reference) */}
+        {/* Spotlight Kicker Tag */}
         <div className="hero-kicker-mmax">
-          <img src={brandLogo} alt="MMAX" className="hero-kicker-mmax-logo" />
+          {releaseInfo.isUnreleased ? (
+            <span className="hero-premiere-kicker-tag">PREMIERE SPOTLIGHT</span>
+          ) : (
+            <span className="hero-featured-kicker-tag">FEATURED SPOTLIGHT</span>
+          )}
         </div>
 
         {/* Title Logo or Bold Title */}
@@ -183,13 +233,20 @@ return (
           )}
         </div>
 
-        {/* Bullet-separated metadata row (Show • Fantasy • 2022 • TV-14) */}
+        {/* Bullet-separated metadata row */}
         <div className="hero-netflix-meta">
+          {releaseInfo.isUnreleased ? (
+            <span className="hero-unreleased-badge">
+              <span className="hero-unreleased-dot" />
+              <span>Coming {releaseInfo.formattedDate || releaseInfo.releaseYear || yearLabel}</span>
+            </span>
+          ) : (
+            <span className="hero-meta-item">{yearLabel}</span>
+          )}
+          <span className="hero-meta-bullet">•</span>
           <span className="hero-meta-item">{mediaTypeLabel}</span>
           <span className="hero-meta-bullet">•</span>
           <span className="hero-meta-item">{genreLabel}</span>
-          <span className="hero-meta-bullet">•</span>
-          <span className="hero-meta-item">{yearLabel}</span>
           <span className="hero-meta-bullet">•</span>
           <span className="hero-maturity-badge">{maturityLabel}</span>
         </div>
@@ -201,18 +258,34 @@ return (
         </p>
 
         <div className="hero-actions">
-          <button 
-            className="hero-btn play" 
-            onClick={() => {
-              setModalStartPlaying(true);
-              setSelectedMovie(currentMovie);
-            }}
-          >
-            <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-            <span>Play</span>
-          </button>
+          {releaseInfo.isUnreleased ? (
+            <button 
+              className="hero-btn trailer" 
+              onClick={() => {
+                setModalStartPlaying(true);
+                setSelectedMovie(currentMovie);
+              }}
+              title="Watch Official Trailer"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                <path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 14H3V8h18v12zM9 10v8l7-4z" />
+              </svg>
+              <span>Watch Trailer</span>
+            </button>
+          ) : (
+            <button 
+              className="hero-btn play" 
+              onClick={() => {
+                setModalStartPlaying(true);
+                setSelectedMovie(currentMovie);
+              }}
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <span>Play</span>
+            </button>
+          )}
           <button 
             className="hero-btn more-info" 
             onClick={() => {

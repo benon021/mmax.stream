@@ -1,163 +1,600 @@
+/* ==========================================================================
+   People Page — Full-Bleed Modern Talent Grid (Matching Reference Design)
+   ========================================================================== */
+
 .people-page {
-    padding: calc(var(--navbar-height) + 2rem) clamp(1rem, 5vw, 4rem) 4rem;
-    min-height: 100vh;
-    background: #0d0d0d;
+  padding: calc(var(--navbar-height, 68px) + 1.8rem) clamp(1rem, 4.5vw, 4rem) 4.5rem;
+  min-height: 100vh;
+  background-color: #090a0f;
+  color: #ffffff;
+  max-width: 1480px;
+  margin: 0 auto;
 }
 
-.people-header-banner {
-    margin-bottom: 4rem;
-    text-align: center;
+/* ── Top Highlights Hero Section ────────────────────────── */
+.people-highlights-stage {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 3.5rem;
 }
 
-.people-title-premium {
-    font-size: clamp(2rem, 8vw, 3.5rem);
-    font-weight: 900;
-    background: linear-gradient(135deg, #fff, #ff7200);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    margin-bottom: 1rem;
-    letter-spacing: -1px;
+/* Left Large Featured Card (Full Image Backdrop) */
+.people-featured-hero-card {
+  position: relative;
+  background: #141126;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  padding: clamp(2rem, 4vw, 3rem);
+  display: flex;
+  align-items: center;
+  min-height: 280px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
-.people-subtitle {
-    color: #888;
-    font-size: 1.2rem;
-    letter-spacing: 1px;
+.people-featured-hero-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
 }
 
-.people-grid-premium {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr); /* Mobile first: 2 col */
-    gap: 1.25rem;
+.people-featured-bg-wrap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 55%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
 }
 
-@media (min-width: 640px) {
-    .people-grid-premium {
-        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-        gap: 2rem;
-    }
+.people-featured-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 15%;
+  transition: transform 0.4s ease;
 }
 
-@media (min-width: 1024px) {
-    .people-grid-premium {
-        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-        gap: 2.5rem;
-    }
+.people-featured-hero-card:hover .people-featured-bg-img {
+  transform: scale(1.04);
 }
 
-.person-card-liquid {
-    position: relative;
-    background: rgba(255, 255, 255, 0.03);
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1px solid rgba(255, 114, 0, 0.1);
-    transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+.people-featured-gradient-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    #141126 0%,
+    rgba(20, 17, 38, 0.95) 25%,
+    rgba(20, 17, 38, 0.45) 60%,
+    transparent 100%
+  );
 }
 
-.person-card-liquid:hover {
-    transform: translateY(-12px) scale(1.02);
-    border-color: #ff7200;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 114, 0, 0.2);
+.people-featured-text-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  z-index: 2;
+  max-width: 520px;
 }
 
-.person-img-wrap {
-    width: 100%;
-    aspect-ratio: 1 / 1;
-    overflow: hidden;
+.people-trending-pill {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 13px;
+  border-radius: 9999px;
+  width: fit-content;
+  margin-bottom: 1.15rem;
+  letter-spacing: 0.2px;
 }
 
-.person-img-wrap img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.6s ease;
+.people-featured-name {
+  font-size: clamp(2rem, 3.8vw, 2.75rem);
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 0.5rem;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
 }
 
-.person-card-liquid:hover .person-img-wrap img {
-    transform: scale(1.1);
+.people-featured-tagline {
+  font-size: 0.98rem;
+  color: rgba(255, 255, 255, 0.7);
+  margin: 0 0 1.6rem;
+  line-height: 1.5;
 }
 
-.person-info-liquid {
-    padding: 1.5rem;
-    background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    transition: all 0.3s ease;
+.people-featured-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
-.person-card-liquid:hover .person-info-liquid {
-    padding-bottom: 2rem;
+.people-view-profile-btn {
+  background: #ffffff;
+  color: #000000;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 10px 24px;
+  border-radius: 9999px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.person-name {
-    font-size: 1.2rem;
-    font-weight: 800;
-    color: #fff;
-    margin-bottom: 0.3rem;
+.people-view-profile-btn:hover {
+  background: #f0f0f0;
+  transform: translateY(-1px);
 }
 
-.person-known-for {
-    font-size: 0.85rem;
-    color: #ff7200;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.people-follow-btn {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 10px 24px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.person-card-glow {
-  display: none !important;
+.people-follow-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
 }
 
-.person-card-liquid:hover .person-card-glow {
-    opacity: 1;
+.people-follow-btn.is-following {
+  background: rgba(255, 114, 0, 0.2);
+  border-color: #ff7200;
+  color: #ff9d42;
 }
 
-.people-loading-liquid {
-    text-align: center;
-    padding: 4rem;
-    color: #ff7200;
-    font-weight: 900;
-    letter-spacing: 0.5rem;
-    font-size: 1.2rem;
-    animation: pulseGlow 1.5s infinite;
+/* Right Highlights Column (Rising Star & Most Viewed with Full Photo Backdrop) */
+.people-highlights-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
-@keyframes pulseGlow {
-    0%, 100% { opacity: 0.4; transform: scale(0.98); }
-    50% { opacity: 1; transform: scale(1); }
+.people-side-highlight-card {
+  position: relative;
+  flex: 1;
+  background: #131420;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 1.4rem 1.8rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: all 0.22s ease;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  min-height: 130px;
 }
 
-.load-more-people-btn {
-    display: block;
-    margin: 4rem auto 0;
-    background: transparent;
-    border: 1px solid #ff7200;
-    color: #ff7200;
-    padding: 1rem 3rem;
-    font-weight: 800;
-    border-radius: 50px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    letter-spacing: 2px;
-    min-height: 44px; /* WCAG tap target */
-    width: 100%;
-    max-width: 300px;
+.people-side-highlight-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
-.load-more-people-btn:hover {
-    background: #ff7200;
-    color: #000;
-    box-shadow: none;
+.people-side-bg-wrap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 45%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
 }
 
-/* Preserved overrides */
-@media (max-width: 480px) {
-    .people-page {
-        padding-left: 1rem;
-        padding-right: 1rem;
-    }
+.people-side-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  transition: transform 0.4s ease;
+}
+
+.people-side-highlight-card:hover .people-side-bg-img {
+  transform: scale(1.05);
+}
+
+.people-side-gradient-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    #131420 0%,
+    rgba(19, 20, 32, 0.9) 30%,
+    rgba(19, 20, 32, 0.3) 70%,
+    transparent 100%
+  );
+}
+
+.people-side-card-info {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  z-index: 2;
+  min-width: 0;
+}
+
+.people-side-kicker {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.55);
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+.people-side-name {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Popular People Catalog Header & Filters ─────────────── */
+.people-catalog-section {
+  margin-top: 1.5rem;
+}
+
+.people-catalog-header {
+  margin-bottom: 2rem;
+}
+
+.people-catalog-title {
+  font-size: clamp(1.8rem, 3.5vw, 2.3rem);
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 0.35rem;
+  letter-spacing: -0.3px;
+}
+
+.people-catalog-desc {
+  font-size: 0.98rem;
+  color: rgba(255, 255, 255, 0.55);
+  margin: 0 0 1.5rem;
+}
+
+.people-filters-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.people-filter-pill {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 7px 18px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.people-filter-pill:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.people-filter-pill.active {
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-weight: 700;
+  border-color: #ffffff;
+  box-shadow: 0 2px 10px rgba(255, 255, 255, 0.2);
+}
+
+/* ── People Cards Grid with Full Portrait Images ──────────── */
+.people-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 3.5rem;
+}
+
+/* Base Portrait Card (Full Bleed Image) */
+.people-portrait-card {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 1 / 1.45;
+  cursor: pointer;
+  background: #11121a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.people-portrait-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 20px 42px rgba(0, 0, 0, 0.75);
+}
+
+/* Full Image Background Layer */
+.people-card-photo-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.people-card-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.people-portrait-card:hover .people-card-photo-img {
+  transform: scale(1.06);
+}
+
+/* Fallback Silhouette */
+.people-card-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #1f2233 0%, #10121c 100%);
+  position: relative;
+}
+
+.people-card-photo-placeholder .silhouette-head {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 36%;
+  aspect-ratio: 1;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+}
+
+.people-card-photo-placeholder .silhouette-body {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72%;
+  height: 48%;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 50% 50% 0 0;
+}
+
+/* ── 5 Themed Gradient Washes (Accurate Color Washes over Full Photos) ── */
+.people-card-gradient-overlay {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* Theme 1: Royal Purple */
+.people-theme-purple .people-card-gradient-overlay {
+  background: linear-gradient(
+    to top,
+    #090a0f 0%,
+    rgba(14, 11, 24, 0.92) 30%,
+    rgba(55, 29, 91, 0.4) 65%,
+    rgba(55, 29, 91, 0.1) 100%
+  );
+}
+
+.people-theme-purple:hover {
+  border-color: rgba(168, 85, 247, 0.5) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), 0 0 20px rgba(168, 85, 247, 0.22) !important;
+}
+
+/* Theme 2: Ocean Blue */
+.people-theme-blue .people-card-gradient-overlay {
+  background: linear-gradient(
+    to top,
+    #090a0f 0%,
+    rgba(10, 20, 35, 0.92) 30%,
+    rgba(27, 61, 99, 0.4) 65%,
+    rgba(27, 61, 99, 0.1) 100%
+  );
+}
+
+.people-theme-blue:hover {
+  border-color: rgba(59, 130, 246, 0.5) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), 0 0 20px rgba(59, 130, 246, 0.22) !important;
+}
+
+/* Theme 3: Rust / Brick Red */
+.people-theme-rust .people-card-gradient-overlay {
+  background: linear-gradient(
+    to top,
+    #090a0f 0%,
+    rgba(35, 14, 15, 0.92) 30%,
+    rgba(91, 40, 41, 0.4) 65%,
+    rgba(91, 40, 41, 0.1) 100%
+  );
+}
+
+.people-theme-rust:hover {
+  border-color: rgba(239, 68, 68, 0.5) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), 0 0 20px rgba(239, 68, 68, 0.22) !important;
+}
+
+/* Theme 4: Emerald / Teal */
+.people-theme-teal .people-card-gradient-overlay {
+  background: linear-gradient(
+    to top,
+    #090a0f 0%,
+    rgba(10, 28, 23, 0.92) 30%,
+    rgba(28, 82, 67, 0.4) 65%,
+    rgba(28, 82, 67, 0.1) 100%
+  );
+}
+
+.people-theme-teal:hover {
+  border-color: rgba(20, 184, 166, 0.5) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), 0 0 20px rgba(20, 184, 166, 0.22) !important;
+}
+
+/* Theme 5: Warm Amber / Bronze */
+.people-theme-amber .people-card-gradient-overlay {
+  background: linear-gradient(
+    to top,
+    #090a0f 0%,
+    rgba(30, 22, 10, 0.92) 30%,
+    rgba(94, 67, 29, 0.4) 65%,
+    rgba(94, 67, 29, 0.1) 100%
+  );
+}
+
+.people-theme-amber:hover {
+  border-color: rgba(245, 158, 11, 0.5) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), 0 0 20px rgba(245, 158, 11, 0.22) !important;
+}
+
+/* ── Card Heart Button ──────────────────────────────────── */
+.people-card-heart-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.people-card-heart-btn:hover {
+  background: rgba(0, 0, 0, 0.75);
+  transform: scale(1.1);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.people-card-heart-btn.is-fav {
+  background: rgba(255, 71, 87, 0.25);
+  border-color: rgba(255, 71, 87, 0.6);
+}
+
+/* ── Card Bottom Info Strip ─────────────────────────────── */
+.people-card-bottom-strip {
+  position: relative;
+  z-index: 3;
+  padding: 1.25rem 1.15rem 1.1rem;
+  margin-top: auto;
+}
+
+.people-card-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.2px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+
+.people-card-known {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.65);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* ── Pagination / Loading ───────────────────────────────── */
+.people-loading-shimmer {
+  text-align: center;
+  padding: 2rem 0;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.people-load-more-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.people-load-more-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.75rem 2.4rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.people-load-more-btn:hover {
+  background: #ffffff;
+  color: #000000;
+  transform: translateY(-2px);
+}
+
+/* ── Responsive Breakpoints ─────────────────────────────── */
+@media (max-width: 1200px) {
+  .people-cards-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .people-highlights-stage {
+    grid-template-columns: 1fr;
+  }
+  .people-cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .people-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+  .people-featured-hero-card {
+    min-height: auto;
+    padding: 1.8rem 1.4rem;
+  }
+  .people-featured-bg-wrap {
+    width: 70%;
+    opacity: 0.6;
+  }
 }

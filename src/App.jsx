@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./css/App.css";
 import Favorites from "./pages/Favorites";
 import Home from "./pages/Home";
@@ -8,6 +8,7 @@ import Awards from "./pages/Awards";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import { MovieProvider } from "./contexts/MovieContext";
 import NavBar from "./components/NavBar";
+import MovieModal from "./components/MovieModal";
 
 import Landing from "./pages/Landing";
 import Anime from "./pages/Anime";
@@ -22,12 +23,43 @@ function App() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isAtTop, setIsAtTop] = useState(true);
 
+  // Restore open movie modal on page refresh (F5) so user is never kicked back
+  const [restoredMovie, setRestoredMovie] = useState(() => {
+    try {
+      const url = new URL(window.location.href);
+      const queryMovieId = url.searchParams.get("movie");
+      const saved = sessionStorage.getItem("mmax_active_modal");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (queryMovieId && String(parsed.id) === String(queryMovieId)) {
+          return parsed.movie;
+        }
+        if (!queryMovieId && parsed.movie) {
+          return parsed.movie;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  });
+
+  // Hardware-accelerated, frame-budgeted scroll listener (zero compositing stalls)
   useEffect(() => {
+    let ticking = false;
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-      setIsAtTop(window.scrollY === 0);
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const scrolled = window.scrollY > 50;
+          const atTop = window.scrollY === 0;
+          setIsScrolled((prev) => (prev !== scrolled ? scrolled : prev));
+          setIsAtTop((prev) => (prev !== atTop ? atTop : prev));
+          ticking = false;
+        });
+        ticking = true;
+      }
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
