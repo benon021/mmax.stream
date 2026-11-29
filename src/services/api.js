@@ -116,6 +116,14 @@ export const getTopRatedMovies = async (page = 1) => {
   return data.results;
 };
 
+export const getMoviesByGenre = async (genreId, page = 1) => {
+  const res = await fetch(
+    `${BASE_URL}/discover/movie?api_key=${API_KEY}&with_genres=${genreId}&sort_by=popularity.desc&vote_count.gte=50&language=en-US&page=${page}`
+  );
+  const data = await res.json();
+  return (data.results || []).filter((item) => item.poster_path || item.backdrop_path);
+};
+
 export const getUpcomingMovies = async () => {
   const res = await fetch(`${BASE_URL}/movie/upcoming?api_key=${API_KEY}`);
   const data = await res.json();
@@ -288,6 +296,24 @@ export const getTopRatedAnime = async (page = 1) => {
   );
   const data = await res.json();
   return data.results;
+};
+
+export const getAnimeByGenre = async (genreId, page = 1) => {
+  const res = await fetch(
+    `${BASE_URL}/discover/tv?api_key=${API_KEY}&with_genres=${ANIME_GENRE_ID},${genreId}&with_original_language=${JAPAN_LANG}&sort_by=popularity.desc&vote_count.gte=15&language=en-US&page=${page}`
+  );
+  const data = await res.json();
+  return (data.results || []).filter((item) => item.poster_path || item.backdrop_path);
+};
+
+export const getAnimeMovies = async (page = 1) => {
+  const res = await fetch(
+    `${BASE_URL}/discover/movie?api_key=${API_KEY}&with_genres=${ANIME_GENRE_ID}&with_original_language=${JAPAN_LANG}&sort_by=popularity.desc&vote_count.gte=50&language=en-US&page=${page}`
+  );
+  const data = await res.json();
+  return (data.results || [])
+    .filter((item) => item.poster_path || item.backdrop_path)
+    .map((item) => ({ ...item, media_type: "movie" }));
 };
 
 export const getTopRatedAnimeWithVideos = async () => {

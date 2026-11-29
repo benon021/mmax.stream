@@ -108,6 +108,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
   const [isAdShieldActive, setIsAdShieldActive] = useState(true);
   const [mediaTimestamps, setMediaTimestamps] = useState(null);
   const [showCreditsPrompt, setShowCreditsPrompt] = useState(false);
+  const [nextEpCountdown, setNextEpCountdown] = useState(null);
 
   const handleAudioChange = (newAudio) => {
     setAnimeAudio(newAudio);
@@ -132,7 +133,37 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
   // Re-arm ad shield when video source, movie, or episode changes
   useEffect(() => {
     setIsAdShieldActive(true);
+    setShowCreditsPrompt(false);
+    setNextEpCountdown(null);
   }, [currentSourceIndex, selectedEpisode, selectedSeason, currentMovie.id]);
+
+  // Netflix-style Next Episode Autoplay Countdown when End Credits appear
+  useEffect(() => {
+    if (!showCreditsPrompt || !isPlaying || (!isTV && !isAnime)) {
+      setNextEpCountdown(null);
+      return;
+    }
+
+    const totalEps = isAnime ? hiAnimeEpisodes?.length || 0 : episodes?.length || 0;
+    if (selectedEpisode >= totalEps) return;
+
+    setNextEpCountdown(10);
+    const interval = setInterval(() => {
+      setNextEpCountdown((prev) => {
+        if (prev === null) return null;
+        if (prev <= 1) {
+          clearInterval(interval);
+          setShowCreditsPrompt(false);
+          setSelectedEpisode((ep) => ep + 1);
+          setIsVideoLoading(true);
+          return null;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [showCreditsPrompt, isPlaying, isTV, isAnime, selectedEpisode, episodes?.length, hiAnimeEpisodes?.length]);
 
   // Popup Interceptor & Anti-Hijack Focus Guard (active during playback)
   useEffect(() => {
@@ -849,7 +880,6 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                     allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
                     allowFullScreen
                     frameBorder="0"
-                    sandbox="allow-scripts allow-same-origin allow-presentation"
                     onLoad={() => setIsVideoLoading(false)}
                   ></iframe>
                 ) : (
@@ -862,7 +892,6 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                     allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
                     allowFullScreen
                     frameBorder="0"
-                    sandbox={isAdShieldActive ? "allow-scripts allow-same-origin allow-forms allow-presentation" : undefined}
                     onLoad={() => setIsVideoLoading(false)}
                   ></iframe>
                 )}
@@ -899,19 +928,42 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                         Credits roll at <strong>{mediaTimestamps.credits.formattedStart}</strong>.
                       </p>
                       {hasNextEpisode ? (
-                        <button
-                          type="button"
-                          className="credits-prompt-next-btn"
-                          onClick={() => {
-                            setShowCreditsPrompt(false);
-                            handleEpisodeSelect(selectedEpisode + 1);
-                          }}
-                        >
-                          <span>Next Episode (E{selectedEpisode + 1})</span>
-                          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-                            <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
-                          </svg>
-                        </button>
+                        <div className="credits-next-actions">
+                          <button
+                            type="button"
+                            className="credits-prompt-next-btn"
+                            onClick={() => {
+                              setShowCreditsPrompt(false);
+                              setNextEpCountdown(null);
+                              handleEpisodeSelect(selectedEpisode + 1);
+                            }}
+                          >
+                            {nextEpCountdown !== null && (
+                              <span
+                                className="credits-countdown-fill"
+                                style={{ width: `${((10 - nextEpCountdown) / 10) * 100}%` }}
+                              />
+                            )}
+                            <span className="credits-next-label">
+                              {nextEpCountdown !== null
+                                ? `Next Episode (E${selectedEpisode + 1}) in ${nextEpCountdown}s`
+                                : `Next Episode (E${selectedEpisode + 1})`}
+                            </span>
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                              <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+                            </svg>
+                          </button>
+                          <button
+                            type="button"
+                            className="credits-prompt-cancel-btn"
+                            onClick={() => {
+                              setShowCreditsPrompt(false);
+                              setNextEpCountdown(null);
+                            }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
                       ) : (
                         <button
                           type="button"

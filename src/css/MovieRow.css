@@ -186,3 +186,94 @@
   justify-content: center;
   padding: 2rem;
 }
+
+/* ── Netflix-Style Carousel Nav Arrows ─────────────────── */
+.movie-row-carousel-wrap {
+  position: relative;
+}
+
+.row-nav-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 25;
+  width: 44px;
+  height: 76%;
+  max-height: 180px;
+  background: rgba(10, 10, 14, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 2.2rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.22s ease, background 0.2s ease, color 0.2s ease;
+  border-radius: 10px;
+}
+
+.movie-row-carousel-wrap:hover .row-nav-arrow,
+.row-nav-arrow:focus-visible {
+  opacity: 1;
+}
+
+.row-nav-arrow:hover {
+  background: rgba(255, 114, 0, 0.9);
+  color: #fff;
+  border-color: #ff7200;
+}
+
+.row-nav-prev {
+  left: 0.25rem;
+}
+
+.row-nav-next {
+  right: 0.25rem;
+}
+
+@media (max-width: 768px) {
+  .row-nav-arrow {
+    display: none;
+  }
+}
+
+/* ── Netflix-Style Top 10 Ranked Cards ─────────────────── */
+.top-ten-card-wrap {
+  display: flex;
+  align-items: flex-end;
+  flex-shrink: 0;
+  gap: 0.15rem;
+  position: relative;
+}
+
+.top-ten-rank {
+  font-size: clamp(4.2rem, 6.5vw, 6.2rem);
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: -0.06em;
+  color: #0b0b0f;
+  -webkit-text-stroke: 2.5px rgba(255, 114, 0, 0.85);
+  text-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+  user-select: none;
+  margin-right: -0.55rem;
+  z-index: 1;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.netflix-explore-heading {
+  padding: 2rem 2rem 0.25rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #ff7200;
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .netflix-explore-heading {
+    padding: 1.5rem 1rem 0.25rem;
+  }
+}

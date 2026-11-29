@@ -16,8 +16,9 @@ function SkeletonCards({ count = 8 }) {
  * @param {string}   title       - Section heading
  * @param {Array}    tabs        - Array of { label, fetchFn } objects
  * @param {string}   layout      - "row" | "grid"
+ * @param {boolean}  isTopTen    - Render Netflix-style Top 10 numbered badges
  */
-function MovieRow({ title, tabs, layout = "row" }) {
+function MovieRow({ title, tabs, layout = "row", isTopTen = false }) {
   const [activeTab, setActiveTab] = useState(0);
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -134,15 +135,17 @@ function MovieRow({ title, tabs, layout = "row" }) {
 
     fetchData();
 
-    const isContinueWatching = title === "Continue Watching";
+    const isContinueWatching = title.toLowerCase().includes("continue watching");
     if (isContinueWatching && page === 1) {
       window.addEventListener("progressUpdate", fetchData);
+      window.addEventListener("watchHistoryUpdated", fetchData);
     }
 
     return () => {
       cancelled = true;
       if (isContinueWatching) {
         window.removeEventListener("progressUpdate", fetchData);
+        window.removeEventListener("watchHistoryUpdated", fetchData);
       }
     };
   }, [activeTab, tabs, isVisible, page, title]);
@@ -166,8 +169,25 @@ function MovieRow({ title, tabs, layout = "row" }) {
     return () => observer.disconnect();
   }, [layout, hasMore, loading, loadingMore]);
 
+  const scrollRow = (direction) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const distance = el.clientWidth * 0.78;
+    el.scrollBy({
+      left: direction === "left" ? -distance : distance,
+      behavior: "smooth",
+    });
+  };
+
+  const isContinueWatching = title.toLowerCase().includes("continue watching");
+  if (isContinueWatching && !loading && movies.length === 0) {
+    return null;
+  }
+
+  const displayMovies = isTopTen ? movies.slice(0, 10) : movies;
+
   return (
-    <section ref={rowRef} className="movie-row-section">
+    <section ref={rowRef} className={`movie-row-section ${isTopTen ? "is-top-ten-row" : ""}`}>
       <div className="movie-row-header">
         <h2>{title}</h2>
         {tabs.length > 1 && (
@@ -185,30 +205,62 @@ function MovieRow({ title, tabs, layout = "row" }) {
         )}
       </div>
 
-      <div
-        ref={scrollRef}
-        className={layout === "grid" ? "movies-grid" : "movie-row-scroll"}
-        onWheel={layout === "grid" ? null : handleWheel}
-        onKeyDown={layout === "grid" ? undefined : handleKeyDown}
-        tabIndex={layout === "grid" || loading ? -1 : 0}
-        aria-label={layout === "grid" ? undefined : `${title} movie list`}
-      >
-        {loading ? (
-          <SkeletonCards />
-        ) : (
+      <div className="movie-row-carousel-wrap">
+        {layout !== "grid" && !loading && displayMovies.length > 3 && (
           <>
-            {movies.map((movie) => (
-              <MovieCard key={movie.id} movie={movie} variant={layout === "grid" ? "grid" : "row"} />
-            ))}
-            
-            {/* Infinite Scroll Trigger */}
-            {layout === "grid" && hasMore && (
-              <div ref={loadMoreRef} className="infinite-scroll-trigger">
-                {loadingMore ? <SkeletonCards count={4} /> : null}
-              </div>
-            )}
+            <button
+              type="button"
+              className="row-nav-arrow row-nav-prev"
+              onClick={() => scrollRow("left")}
+              aria-label={`Scroll ${title} left`}
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className="row-nav-arrow row-nav-next"
+              onClick={() => scrollRow("right")}
+              aria-label={`Scroll ${title} right`}
+            >
+              ›
+            </button>
           </>
         )}
+
+        <div
+          ref={scrollRef}
+          className={layout === "grid" ? "movies-grid" : "movie-row-scroll"}
+          onWheel={layout === "grid" ? null : handleWheel}
+          onKeyDown={layout === "grid" ? undefined : handleKeyDown}
+          tabIndex={layout === "grid" || loading ? -1 : 0}
+          aria-label={layout === "grid" ? undefined : `${title} movie list`}
+        >
+          {loading ? (
+            <SkeletonCards />
+          ) : (
+            <>
+              {displayMovies.map((movie, idx) =>
+                isTopTen ? (
+                  <div key={movie.id} className="top-ten-card-wrap">
+                    <span className="top-ten-rank" aria-hidden="true">
+                      {idx + 1}
+                    </span>
+                    <MovieCard movie={movie} variant={layout === "grid" ? "grid" : "row"} />
+                  </div>
+                ) : (
+                  <MovieCard key={movie.id} movie={movie} variant={layout === "grid" ? "grid" : "row"} />
+                )
+              )}
+
+              {/* Infinite Scroll Trigger */}
+              {layout === "grid" && hasMore && (
+                <div ref={loadMoreRef} className="infinite-scroll-trigger">
+                  {loadingMore ? <SkeletonCards count={4} /> : null}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </section>
   );

@@ -3223,7 +3223,15 @@
   font-weight: 700;
 }
 
+.credits-next-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
 .credits-prompt-next-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3239,6 +3247,40 @@
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 4px 16px rgba(108, 92, 231, 0.4);
+}
+
+.credits-countdown-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.22);
+  transition: width 1s linear;
+  pointer-events: none;
+}
+
+.credits-next-label,
+.credits-prompt-next-btn svg {
+  position: relative;
+  z-index: 1;
+}
+
+.credits-prompt-cancel-btn {
+  width: 100%;
+  padding: 0.4rem 0.75rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.credits-prompt-cancel-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
 }
 
 .credits-prompt-next-btn:hover {

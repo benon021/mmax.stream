@@ -1,11 +1,63 @@
 import { useState, useCallback, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import HeroSection from "../components/HeroSection";
+import MovieRow from "../components/MovieRow";
 import EndlessMediaGrid from "../components/EndlessMediaGrid";
 import MovieCard from "../components/MovieCard";
-import { getPopularMovies, searchMovies } from "../services/api";
-import { saveSearchQuery, getSearchHistory } from "../services/history";
+import {
+  getPopularMovies,
+  getTrendingMovies,
+  getMoviesInTheatres,
+  getUpcomingMovies,
+  getTopRatedMovies,
+  getMoviesByGenre,
+  searchMovies,
+} from "../services/api";
+import { saveSearchQuery, getSearchHistory, getWatchHistory } from "../services/history";
 import "../css/Home.css";
+
+const continueWatchingTabs = [
+  {
+    label: "Recent",
+    fetchFn: async () =>
+      getWatchHistory().filter((item) => item.mediaType !== "tv" && item.mediaType !== "anime"),
+  },
+];
+
+const topTenTabs = [
+  { label: "Today", fetchFn: (page) => getTrendingMovies("day", page) },
+];
+
+const trendingMovieTabs = [
+  { label: "Today", fetchFn: (page) => getTrendingMovies("day", page) },
+  { label: "This Week", fetchFn: (page) => getTrendingMovies("week", page) },
+];
+
+const popularMovieTabs = [
+  { label: "Popular", fetchFn: getPopularMovies },
+  { label: "In Theatres", fetchFn: getMoviesInTheatres },
+  { label: "Upcoming", fetchFn: getUpcomingMovies },
+];
+
+const topRatedMovieTabs = [
+  { label: "Top Rated", fetchFn: getTopRatedMovies },
+];
+
+const actionMovieTabs = [
+  { label: "Action", fetchFn: (page) => getMoviesByGenre(28, page) },
+];
+
+const sciFiMovieTabs = [
+  { label: "Sci-Fi", fetchFn: (page) => getMoviesByGenre(878, page) },
+];
+
+const horrorMovieTabs = [
+  { label: "Horror & Thriller", fetchFn: (page) => getMoviesByGenre(27, page) },
+];
+
+const comedyMovieTabs = [
+  { label: "Comedy", fetchFn: (page) => getMoviesByGenre(35, page) },
+];
 
 function Home() {
   const navigate = useNavigate();
@@ -138,9 +190,22 @@ function Home() {
         </div>
       )}
 
-      {/* Endless drag of movies (replaces categorized rows) */}
+      {/* Netflix-style Categorized Rows + Endless Discovery */}
       {!isSearchPage && (
-        <EndlessMediaGrid fetchFn={getPopularMovies} mediaType="movie" />
+        <div className="section-content">
+          <MovieRow title="Continue Watching" tabs={continueWatchingTabs} layout="row" />
+          <MovieRow title="Top 10 Movies Today" tabs={topTenTabs} layout="row" isTopTen={true} />
+          <MovieRow title="Trending Now" tabs={trendingMovieTabs} layout="row" />
+          <MovieRow title="What's Popular" tabs={popularMovieTabs} layout="row" />
+          <MovieRow title="Top Rated Classics" tabs={topRatedMovieTabs} layout="row" />
+          <MovieRow title="Action & Adventure" tabs={actionMovieTabs} layout="row" />
+          <MovieRow title="Sci-Fi & Fantasy" tabs={sciFiMovieTabs} layout="row" />
+          <MovieRow title="Horror & Thriller" tabs={horrorMovieTabs} layout="row" />
+          <MovieRow title="Comedy Hits" tabs={comedyMovieTabs} layout="row" />
+
+          <h2 className="netflix-explore-heading">Explore All Movies</h2>
+          <EndlessMediaGrid fetchFn={getPopularMovies} mediaType="movie" />
+        </div>
       )}
     </div>
   );
