@@ -77,6 +77,54 @@
   flex-shrink: 0;
 }
 
+.search-page-recent-tags {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0.5rem;
+  flex-wrap: wrap;
+}
+
+.recent-tags-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.recent-tags-list {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.recent-tag-pill {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.75);
+  padding: 0.35rem 0.8rem;
+  border-radius: 100px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.recent-tag-pill:hover {
+  background: rgba(255, 114, 0, 0.15);
+  border-color: rgba(255, 114, 0, 0.4);
+  color: #ff8822;
+}
+
+.recent-tag-pill.active {
+  background: #ff7200;
+  border-color: #ff7200;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(255, 114, 0, 0.3);
+}
+
 .movies-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

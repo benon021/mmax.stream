@@ -5,6 +5,13 @@ import MovieCard from "./MovieCard";
 import MovieModal from "./MovieModal";
 import { searchMovies } from "../services/api";
 import brandLogo from "../assets/mmax-stream-logo.svg";
+import {
+  getSearchHistory,
+  saveSearchQuery,
+  removeSearchQuery,
+  clearSearchHistory,
+  recordWatchHistory,
+} from "../services/history";
 
 const NAV_LINKS = [
   { label: "Home", to: "/" },
@@ -12,6 +19,7 @@ const NAV_LINKS = [
   { label: "TV Series", to: "/tv-shows" },
   { label: "Anime", to: "/anime" },
   { label: "Favourites", to: "/favorites" },
+  { label: "History", to: "/history" },
   { label: "People", to: "/people" },
   { label: "Awards", to: "/awards" },
 ];
@@ -46,6 +54,7 @@ const MOBILE_CATEGORIES = [
     subLinks: [
       { label: "What to Watch", to: "/movies" },
       { label: "Watchlist & Favourites", to: "/favorites" },
+      { label: "History & Activity", to: "/history" },
       { label: "Anime Hub", to: "/anime" },
       { label: "Home Showcase", to: "/" },
     ],
@@ -158,9 +167,22 @@ function NavBar({ onSearch, isScrolled, isAtTop }) {
   const [expandedCategory, setExpandedCategory] = useState(null);
   const [languageOpen, setLanguageOpen] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState("English (United States)");
+  const [searchHistory, setSearchHistory] = useState(() => getSearchHistory());
   const location = useLocation();
 
   const userInitial = user.name ? user.name.charAt(0).toUpperCase() : "G";
+
+  useEffect(() => {
+    const handleUpdate = () => setSearchHistory(getSearchHistory());
+    window.addEventListener("searchHistoryUpdated", handleUpdate);
+    return () => window.removeEventListener("searchHistoryUpdated", handleUpdate);
+  }, []);
+
+  useEffect(() => {
+    if (searchOpen) {
+      setSearchHistory(getSearchHistory());
+    }
+  }, [searchOpen]);
 
   const fetchResults = useCallback(async (q) => {
     if (!q.trim()) {
@@ -171,6 +193,9 @@ function NavBar({ onSearch, isScrolled, isAtTop }) {
     try {
       const data = await searchMovies(q);
       setResults(data || []);
+      if (q.trim().length >= 2) {
+        saveSearchQuery(q.trim());
+      }
     } catch (err) {
       console.error("Search failed", err);
     } finally {
@@ -195,6 +220,7 @@ function NavBar({ onSearch, isScrolled, isAtTop }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (query.trim()) {
+      saveSearchQuery(query.trim());
       onSearch && onSearch(query.trim());
       setSearchOpen(false);
     }
@@ -489,25 +515,120 @@ function NavBar({ onSearch, isScrolled, isAtTop }) {
           </div>
 
           <div className="search-container" onClick={(e) => e.stopPropagation()}>
-            <div className="search-results-grid">
-              {loading && <div className="search-loading">Searching...</div>}
-              {!loading && results.length > 0 && (
-                results.map((movie) => (
-                  <MovieCard
-                    key={movie.id}
-                    movie={movie}
-                    variant="grid"
-                    onSelect={(m) => {
-                      setSelectedMovie(m);
-                      setSearchOpen(false);
-                    }}
-                  />
-                ))
-              )}
-              {!loading && query && results.length === 0 && (
-                <div className="search-no-results">No results found for &quot;{query}&quot;</div>
-              )}
-            </div>
+            {!query && (
+              <div className="search-recent-panel">
+                {searchHistory.length > 0 ? (
+                  <>
+                    <div className="search-recent-header">
+                      <div className="search-recent-title">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+                          <circle cx="12" cy="12" r="10" />
+                          <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                        <span>Recent Searches</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="search-recent-clear-all"
+                        onClick={() => {
+                          clearSearchHistory();
+                          setSearchHistory([]);
+                        }}
+                      >
+                        Clear all
+                      </button>
+                    </div>
+
+                    <div className="search-recent-chips">
+                      {searchHistory.map((item) => (
+                        <div
+                          key={item.query}
+                          className="search-recent-chip"
+                          onClick={() => {
+                            setQuery(item.query);
+                            fetchResults(item.query);
+                          }}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              setQuery(item.query);
+                              fetchResults(item.query);
+                            }
+                          }}
+                        >
+                          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" className="search-chip-icon">
+                            <circle cx="11" cy="11" r="8" />
+                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                          </svg>
+                          <span className="search-chip-query">{item.query}</span>
+                          <button
+                            type="button"
+                            className="search-chip-remove"
+                            title={`Remove ${item.query}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeSearchQuery(item.query);
+                              setSearchHistory((prev) => prev.filter((s) => s.query !== item.query));
+                            }}
+                            aria-label={`Remove ${item.query}`}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="search-quick-suggestions">
+                    <span className="search-suggestions-label">Popular Searches</span>
+                    <div className="search-recent-chips">
+                      {["Inception", "Marvel", "Anime", "Batman", "Stranger Things", "Breaking Bad"].map((term) => (
+                        <button
+                          key={term}
+                          type="button"
+                          className="search-recent-chip suggestion-chip"
+                          onClick={() => {
+                            setQuery(term);
+                            fetchResults(term);
+                          }}
+                        >
+                          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2">
+                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                            <polyline points="17 6 23 6 23 12" />
+                          </svg>
+                          <span>{term}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {query && (
+              <div className="search-results-grid">
+                {loading && <div className="search-loading">Searching...</div>}
+                {!loading && results.length > 0 && (
+                  results.map((movie) => (
+                    <MovieCard
+                      key={movie.id}
+                      movie={movie}
+                      variant="grid"
+                      onSelect={(m) => {
+                        saveSearchQuery(query.trim());
+                        recordWatchHistory(m);
+                        setSelectedMovie(m);
+                        setSearchOpen(false);
+                      }}
+                    />
+                  ))
+                )}
+                {!loading && query && results.length === 0 && (
+                  <div className="search-no-results">No results found for &quot;{query}&quot;</div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

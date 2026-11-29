@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import "./css/App.css";
 import Favorites from "./pages/Favorites";
+import History from "./pages/History";
 import Home from "./pages/Home";
 import TVShows from "./pages/TVShows";
 import People from "./pages/People";
@@ -87,6 +88,7 @@ function App() {
                 <Route path="/" element={<Landing />} />
                 <Route path="/movies" element={<Home />} />
                 <Route path="/favorites" element={<Favorites />} />
+                <Route path="/history" element={<History />} />
                 <Route path="/tv-shows" element={<TVShows />} />
                 <Route path="/anime" element={<Anime />} />
                 <Route path="/people" element={<People />} />

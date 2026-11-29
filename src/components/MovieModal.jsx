@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import "../css/MovieModal.css";
 import { getSeasonDetails, getMovieDetails, getSimilarContent } from "../services/api";
 import { getProgress, saveProgress } from "../services/progress";
+import { recordWatchHistory } from "../services/history";
 import { searchAnimeHiAnime, getHiAnimeEpisodes, getAnimeEmbedUrl, findBestAnimeMatch } from "../services/animeApi";
 import { getMediaTimestamps } from "../services/timestampsApi";
 import CountdownTimer from "./CountdownTimer";
@@ -16,7 +17,10 @@ const SOURCES = [
   {
     id: "vidlink",
     name: "Alpha",
-    getUrl: (id, isTV, s, e) => isTV ? `https://vidlink.pro/tv/${id}/${s}/${e}` : `https://vidlink.pro/movie/${id}`
+    getUrl: (id, isTV, s, e) =>
+      isTV
+        ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=ff7200&secondaryColor=121212&iconColor=ff7200`
+        : `https://vidlink.pro/movie/${id}?primaryColor=ff7200&secondaryColor=121212&iconColor=ff7200`,
   },
   {
     id: "vidsrc",
@@ -55,7 +59,10 @@ const ANIME_SOURCES = [
   {
     id: "vidlink",
     name: "Alpha (VidLink)",
-    getUrl: (id, isTV, s, e) => isTV ? `https://vidlink.pro/tv/${id}/${s}/${e}` : `https://vidlink.pro/movie/${id}`
+    getUrl: (id, isTV, s, e) =>
+      isTV
+        ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=ff7200&secondaryColor=121212&iconColor=ff7200`
+        : `https://vidlink.pro/movie/${id}?primaryColor=ff7200&secondaryColor=121212&iconColor=ff7200`,
   },
   {
     id: "vidsrc",
@@ -127,20 +134,31 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
     setIsAdShieldActive(true);
   }, [currentSourceIndex, selectedEpisode, selectedSeason, currentMovie.id]);
 
-  // Method 2: Anti-Framebusting - Trap external ad redirects attempting to hijack the main window
+  // Popup Interceptor & Anti-Hijack Focus Guard (active during playback)
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying || !isAdShieldActive) return;
 
-    const handleBeforeUnload = (e) => {
-      // Prevents embedded ad scripts from redirecting the parent tab away from MMAX
-      e.preventDefault();
-      e.returnValue = "";
-      return "";
+    // 1. Intercept popup window attempts on top/parent window scope
+    const originalOpen = window.open;
+    window.open = function (...args) {
+      console.warn("[MMAX Security] Blocked external popup attempt:", args[0]);
+      return null;
     };
 
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [isPlaying]);
+    // 2. Prevent background pop-under tab hijacking by immediately restoring focus to MMAX
+    const handleBlur = () => {
+      setTimeout(() => {
+        window.focus();
+      }, 100);
+    };
+
+    window.addEventListener("blur", handleBlur);
+
+    return () => {
+      window.open = originalOpen;
+      window.removeEventListener("blur", handleBlur);
+    };
+  }, [isPlaying, isAdShieldActive]);
 
   // Fetch verified Intro and End Credits timestamps from TheIntroDB and AniSkip
   useEffect(() => {
@@ -370,10 +388,11 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
   useEffect(() => {
     if (isPlaying) {
       const saveInterval = setInterval(() => {
-        saveProgress(currentMovie.id, {
+        const progressPayload = {
           id: currentMovie.id,
           title,
           poster_path: currentMovie.poster_path,
+          backdrop_path: currentMovie.backdrop_path,
           season: isTV ? selectedSeason : null,
           episode: isTV ? selectedEpisode : null,
           episodeName: isTV ? episodes.find(e => e.episode_number === selectedEpisode)?.name : null,
@@ -381,7 +400,9 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
           progressPercent: 10,
           timeString: isTV ? `S${selectedSeason}:E${selectedEpisode}` : "Watching",
           timestamp: Date.now()
-        });
+        };
+        saveProgress(currentMovie.id, progressPayload);
+        recordWatchHistory(progressPayload);
       }, 5000); // Save more frequently (5s)
 
       return () => clearInterval(saveInterval);
@@ -419,14 +440,19 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
   const handlePlayStart = () => {
     setIsPlaying(true);
 
-    // Initial save
-    saveProgress(currentMovie.id, {
+    const initialPayload = {
       id: currentMovie.id,
       title,
       poster_path: currentMovie.poster_path,
+      backdrop_path: currentMovie.backdrop_path,
       mediaType,
+      season: isTV ? selectedSeason : null,
+      episode: isTV ? selectedEpisode : null,
       timestamp: Date.now()
-    });
+    };
+
+    saveProgress(currentMovie.id, initialPayload);
+    recordWatchHistory(initialPayload);
   };
 
   const handleEpisodeSelect = (episodeNumber) => {
@@ -823,6 +849,7 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                     allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
                     allowFullScreen
                     frameBorder="0"
+                    sandbox="allow-scripts allow-same-origin allow-presentation"
                     onLoad={() => setIsVideoLoading(false)}
                   ></iframe>
                 ) : (
@@ -835,27 +862,9 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                     allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
                     allowFullScreen
                     frameBorder="0"
+                    sandbox={isAdShieldActive ? "allow-scripts allow-same-origin allow-forms allow-presentation" : undefined}
                     onLoad={() => setIsVideoLoading(false)}
                   ></iframe>
-                )}
-
-                {/* Method 1: Transparent Interceptor Layer (Click Shield) */}
-                {isAdShieldActive && !playTrailerFirst && (
-                  <div
-                    className="player-click-shield"
-                    title="Ad Shield Active: Click to unlock player controls"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsAdShieldActive(false);
-                    }}
-                  >
-                    <div className="click-shield-badge">
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-                        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
-                      </svg>
-                      <span>🛡️ Ad Shield Active • Click to Play</span>
-                    </div>
-                  </div>
                 )}
 
                 {playTrailerFirst && !releaseInfo.isUnreleased && (
@@ -1019,13 +1028,19 @@ function MovieModal({ movie, onClose, initialPlaying = false }) {
                   type="button"
                   className={`modal-btn secondary shield-toggle-btn ${isAdShieldActive ? "shield-active" : ""}`}
                   onClick={() => setIsAdShieldActive((prev) => !prev)}
-                  title={isAdShieldActive ? "Ad Shield is active (absorbing popup clicks). Click to unlock native player controls" : "Click to arm Ad Shield against popups"}
+                  title={
+                    isAdShieldActive
+                      ? "Ad & Popup Shield is ACTIVE (blocking all popups, redirects & ads). Click to disable if video playback is blocked."
+                      : "Ad & Popup Shield is OFF. Click to re-enable protection against popups and ads."
+                      ? "Ad & Popup Shield is ACTIVE (trapping external popups and refocusing MMAX). Click to toggle."
+                      : "Ad & Popup Shield is OFF. Click to re-enable popup protection."
+                  }
                   aria-pressed={isAdShieldActive}
                 >
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
                     <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
                   </svg>
-                  <span>{isAdShieldActive ? "Shield Active" : "Shield"}</span>
+                  <span>{isAdShieldActive ? "Shield Active" : "Shield Off"}</span>
                 </button>
                 {mediaTimestamps?.credits && (
                   <button

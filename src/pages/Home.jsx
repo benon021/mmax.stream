@@ -4,6 +4,7 @@ import HeroSection from "../components/HeroSection";
 import EndlessMediaGrid from "../components/EndlessMediaGrid";
 import MovieCard from "../components/MovieCard";
 import { getPopularMovies, searchMovies } from "../services/api";
+import { saveSearchQuery, getSearchHistory } from "../services/history";
 import "../css/Home.css";
 
 function Home() {
@@ -15,17 +16,26 @@ function Home() {
   const [lastQuery, setLastQuery] = useState(searchQuery || "");
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(null);
+  const [recentSearches, setRecentSearches] = useState(() => getSearchHistory());
+
+  useEffect(() => {
+    const handleUpdate = () => setRecentSearches(getSearchHistory());
+    window.addEventListener("searchHistoryUpdated", handleUpdate);
+    return () => window.removeEventListener("searchHistoryUpdated", handleUpdate);
+  }, []);
 
   const handleSearch = useCallback(async (query) => {
     if (!query) {
       setSearchResults(null);
       return;
     }
-    setLastQuery(query);
+    const clean = query.trim();
+    setLastQuery(clean);
+    saveSearchQuery(clean);
     setSearching(true);
     setSearchError(null);
     try {
-      const results = await searchMovies(query);
+      const results = await searchMovies(clean);
       setSearchResults(results || []);
     } catch {
       setSearchError("Failed to search. Please try again.");
@@ -93,6 +103,28 @@ function Home() {
               ✕ Clear
             </button>
           </div>
+
+          {recentSearches.length > 0 && (
+            <div className="search-page-recent-tags">
+              <span className="recent-tags-label">Recent:</span>
+              <div className="recent-tags-list">
+                {recentSearches.slice(0, 8).map((item) => (
+                  <button
+                    key={item.query}
+                    type="button"
+                    className={`recent-tag-pill ${item.query.toLowerCase() === lastQuery.toLowerCase() ? "active" : ""}`}
+                    onClick={() => {
+                      setSearchParams({ search: item.query });
+                      handleSearch(item.query);
+                    }}
+                  >
+                    <span>{item.query}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {searching && <div className="loading">Searching...</div>}
           {searchError && <div className="error-message">{searchError}</div>}
           {!searching && searchResults?.length === 0 && (
